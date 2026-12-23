@@ -1,0 +1,13 @@
+<idea-plugin>
+    <id>dev.backgroundkit.completion</id>
+    <name>Background Kit XML Completion</name>
+    <vendor>Background Kit</vendor>
+    <version>0.1.0</version>
+    <idea-version since-build="262" until-build="262.*"/>
+    <description>Suggests bl_* attributes in Android layout XML, including platform views.</description>
+    <depends>com.intellij.modules.xml</depends>
+    <depends>org.jetbrains.android</depends>
+    <extensions defaultExtensionNs="com.intellij">
+        <completion.contributor language="XML" implementationClass="dev.backgroundkit.BlCompletion" order="first"/>
+    </extensions>
+</idea-plugin>

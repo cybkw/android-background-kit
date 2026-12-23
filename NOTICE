@@ -1,0 +1,6 @@
+android-background-kit
+This independent rewrite uses the XML attribute declarations and compatible public API
+from JavaNoober/BackgroundLibrary (https://github.com/JavaNoober/BackgroundLibrary),
+Copyright 2018 javakepp, licensed under Apache License 2.0.
+The resource declarations have been regrouped and extended for IDE completion.
+This project is not an official release of BackgroundLibrary.

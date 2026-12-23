@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#F7F6F1" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="24dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/caption" android:letterSpacing="0.16" android:textStyle="bold"
+            android:textColor="#47766B" android:textSize="11sp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:text="@string/name" android:textSize="32sp"
+            android:textStyle="bold" android:textColor="#163A35" />
+        <TextView style="@style/Section" android:text="@string/gradient" />
+        <com.noober.background.view.BLLinearLayout
+            android:id="@+id/hero" android:layout_width="match_parent" android:layout_height="148dp"
+            android:orientation="vertical" android:gravity="bottom" android:padding="20dp"
+            app:bl_corners_radius="22dp" app:bl_gradient_angle="0"
+            app:bl_gradient_startColor="#11594F" app:bl_gradient_endColor="#54AC94">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/demo" android:textColor="#FFFFFF"
+                android:textStyle="bold" android:textSize="26sp" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:text="@string/stops"
+                android:fontFamily="monospace" android:textColor="#E3FFF2" android:textSize="12sp" />
+        </com.noober.background.view.BLLinearLayout>
+        <TextView style="@style/Section" android:text="@string/selection" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <com.noober.background.view.BLTextView android:id="@+id/chip"
+                style="@style/Action" android:text="@string/chip"
+                app:bl_selected_solid_color="#16554C" app:bl_unSelected_solid_color="#D1F0E1"
+                app:bl_selected_textColor="#FFFFFF" app:bl_unSelected_textColor="#17453D"
+                app:bl_unEnabled_solid_color="#DFE4DE" app:bl_unEnabled_textColor="#606B65" />
+            <com.noober.background.view.BLTextView android:id="@+id/toggle"
+                style="@style/Action" android:layout_marginStart="12dp" android:text="@string/disable"
+                app:bl_solid_color="#FFFFFF" app:bl_stroke_width="1dp" app:bl_stroke_color="#83A69D"
+                app:bl_pressed_solid_color="#C5E8D8" />
+        </LinearLayout>
+        <TextView style="@style/Section" android:text="@string/stroke" />
+        <com.noober.background.view.BLTextView android:id="@+id/press"
+            android:layout_width="match_parent" android:layout_height="64dp"
+            android:gravity="center" android:text="@string/press" android:textColor="#60371C"
+            android:clickable="true" android:focusable="true"
+            app:bl_solid_color="#FFF0DA" app:bl_corners_radius="16dp"
+            app:bl_stroke_width="2dp" app:bl_stroke_color="#B8753A"
+            app:bl_stroke_dashWidth="7dp" app:bl_stroke_dashGap="5dp"
+            app:bl_ripple_enable="true" app:bl_ripple_color="#45D27D2E" />
+        <include layout="@layout/native_example" />
+    </LinearLayout>
+</ScrollView>

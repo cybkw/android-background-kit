@@ -1,0 +1,39 @@
+<resources>
+    <style name="KitTheme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorAccent">#16554C</item>
+        <item name="android:windowBackground">@null</item>
+        <item name="android:statusBarColor">#163A35</item>
+    </style>
+    <style name="Section">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">#203E38</item>
+    </style>
+    <style name="Action">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">52dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">#17453D</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="bl_corners_radius">26dp</item>
+    </style>
+    <string name="name">Background Kit</string>
+    <string name="caption">ANDROID    /    XML</string>
+    <string name="gradient">01    渐变与圆角</string>
+    <string name="selection">02    选中与禁用</string>
+    <string name="stroke">03    描边与按压</string>
+    <string name="demo">海岸线</string>
+    <string name="stops">#11594F    →    #54AC94</string>
+    <string name="chip">切换选中</string>
+    <string name="disable">禁用左侧</string>
+    <string name="enable">启用左侧</string>
+    <string name="press">按住查看水波纹</string>
+    <string name="native_label">TextView   ·   bl:bl_solid_color</string>
+</resources>

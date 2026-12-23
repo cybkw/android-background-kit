@@ -1,0 +1,36 @@
+<com.noober.background.view.BLConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    app:bl_corners_topRadius="12dp" app:bl_corners_bottomLeftRadius="4dp" app:bl_solid_color="#FFFFFF">
+    <com.noober.background.view.BLRadioButton android:id="@+id/radio"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toTopOf="parent"
+        app:bl_checked_textColor="#112233" app:bl_unChecked_textColor="#445566"
+        app:bl_checked_button_drawable="#FFFFFFFF" app:bl_unChecked_button_drawable="#FF000000"
+        app:bl_enabled_solid_color="#FFF000" app:bl_unEnabled_solid_color="#CCCCCC" />
+    <com.noober.background.view.BLView android:id="@+id/edge"
+        android:layout_width="48dp" android:layout_height="48dp"
+        app:layout_constraintTop_toBottomOf="@id/radio" app:layout_constraintStart_toStartOf="parent"
+        app:bl_stroke_width="4dp" app:bl_stroke_gradient_startColor="#FF0000"
+        app:bl_stroke_gradient_endColor="#0000FF" app:bl_solid_color="#00000000"
+        app:bl_padding_left="3dp" app:bl_padding_right="8dp" />
+    <com.noober.background.view.BLTextView android:id="@+id/multi"
+        android:layout_width="80dp" android:layout_height="48dp"
+        app:layout_constraintTop_toBottomOf="@id/edge" app:layout_constraintStart_toStartOf="parent"
+        app:bl_multi_text_selector1="state_enabled,state_selected,#FFFFFF"
+        app:bl_multi_text_selector2="-state_enabled,#000000"
+        app:bl_multi_selector1="state_enabled,state_selected,#FF0000"
+        app:bl_multi_selector2="-state_enabled,#00FF00" />
+    <com.noober.background.view.BLView android:id="@+id/anim"
+        android:layout_width="48dp" android:layout_height="48dp"
+        app:layout_constraintTop_toBottomOf="@id/multi" app:layout_constraintStart_toStartOf="parent"
+        app:bl_duration="130" app:bl_duration_item1="70" app:bl_oneshot="true"
+        app:bl_frame_drawable_item0="@android:color/black" app:bl_frame_drawable_item1="@android:color/white" />
+    <com.noober.background.view.BLTextView android:id="@+id/shader"
+        android:layout_width="120dp" android:layout_height="48dp"
+        app:layout_constraintTop_toBottomOf="@id/anim" app:layout_constraintStart_toStartOf="parent"
+        app:bl_text_gradient_orientation="horizontal"
+        app:bl_text_gradient_startColor="#000000" app:bl_text_gradient_endColor="#FFFFFF"
+        app:bl_unSelected_gradient_startColor="#123456" app:bl_unSelected_gradient_endColor="#ABCDEF"
+        app:bl_selected_gradient_startColor="#FFFFFF" app:bl_selected_gradient_endColor="#000000" />
+</com.noober.background.view.BLConstraintLayout>
