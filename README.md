@@ -4,6 +4,32 @@
 
 <img src="docs/gallery.png" width="320" alt="示例展示渐变、选中与禁用、虚线描边及普通 TextView">
 
+## Gradle 接入
+
+在 Android 工程的 `settings.gradle.kts` 中，将 JitPack 添加到现有的 `dependencyResolutionManagement.repositories`：
+
+```kotlin
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.cybkw") }
+        }
+    }
+}
+```
+
+在使用该库的 Android 模块中添加依赖：
+
+```kotlin
+dependencies {
+    implementation("com.github.cybkw:android-background-kit:v0.1.0")
+}
+```
+
+Gradle 会一并解析 AppCompat 和 ConstraintLayout。迁移时先移除旧版 BackgroundLibrary 的 `library` 或 `libraryx`（含传递依赖），两者共享类名与资源名。
+
 ## 本地使用
 
 使用 JDK 17、Android SDK 35。用 Android Studio 打开本目录，运行 `sample`。Gradle Wrapper 固定为 8.11.1。
@@ -22,7 +48,7 @@ dependencies {
 }
 ```
 
-**迁移时先移除旧版 library 或 libraryx，包含传递依赖。** 两者共享类名与资源名。多模块项目建议把源码作为独立库模块接入，避免将本地 AAR 直接嵌入另一个要对外分发的 AAR。当前没有远端发布坐标。
+多模块项目可把源码作为独立库模块接入，避免将本地 AAR 直接嵌入另一个要对外分发的 AAR。
 
 ## 写 XML
 
