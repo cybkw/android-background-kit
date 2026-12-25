@@ -13,12 +13,14 @@ internal class Renderer(
     private val rtl: Boolean = false,
     private val context: Context? = null
 ) {
-    private val orientations = arrayOf(
-        GradientDrawable.Orientation.LEFT_RIGHT, GradientDrawable.Orientation.BL_TR,
-        GradientDrawable.Orientation.BOTTOM_TOP, GradientDrawable.Orientation.BR_TL,
-        GradientDrawable.Orientation.RIGHT_LEFT, GradientDrawable.Orientation.TR_BL,
-        GradientDrawable.Orientation.TOP_BOTTOM, GradientDrawable.Orientation.TL_BR
-    )
+    private companion object {
+        val orientations = arrayOf(
+            GradientDrawable.Orientation.LEFT_RIGHT, GradientDrawable.Orientation.BL_TR,
+            GradientDrawable.Orientation.BOTTOM_TOP, GradientDrawable.Orientation.BR_TL,
+            GradientDrawable.Orientation.RIGHT_LEFT, GradientDrawable.Orientation.TR_BL,
+            GradientDrawable.Orientation.TOP_BOTTOM, GradientDrawable.Orientation.TL_BR
+        )
+    }
 
     private fun radii() = with(style) {
         val all = number("corners_radius")
@@ -43,17 +45,20 @@ internal class Renderer(
         val base = drawable("base") as? GradientDrawable
         val result = base?.constantState?.newDrawable()?.mutate() as? GradientDrawable
             ?: base ?: GradientDrawable()
-        val radii = radii()
+        val width = number("stroke_width")
+        val stripe = if (width > 0) gradient("stroke_gradient_") else null
+        val customStroke = width > 0 && (stripe != null || "stroke_position" in this)
+        val radii = if (hasSpecificCorners || customStroke) radii() else null
         if ("shape" in this) result.shape = int("shape")
-        if (values.keys.any { it.startsWith("corners_") }) {
+        if (hasSpecificCorners && radii != null) {
             if (radii.all { it == radii[0] }) result.cornerRadius = radii[0]
             else result.cornerRadii = radii
-        }
+        } else if ("corners_radius" in this) result.cornerRadius = number("corners_radius")
         if ("size_width" in this || "size_height" in this) {
             result.setSize(int("size_width", -1), int("size_height", -1))
         }
-        val gradientKey = prefix + "gradient_"
-        val colors = gradient(gradientKey)
+        val gradientKey = if (prefix.isEmpty()) "gradient_" else prefix + "gradient_"
+        val colors = if (fill == null && (prefix.isNotEmpty() || "gradient_startColor" in this)) gradient(gradientKey) else null
         when {
             fill != null -> result.setColor(fill)
             colors != null -> {
@@ -70,22 +75,20 @@ internal class Renderer(
             }
             else -> colors("solid_color")?.let { result.color = it }
         }
-        val width = number("stroke_width")
-        val stripe = gradient("stroke_gradient_")
         val dash = number("stroke_dashWidth")
         val gap = number("stroke_dashGap")
-        val customStroke = width > 0 && (stripe != null || "stroke_position" in this)
-        val stroke = colors("stroke_color", ColorStateList.valueOf(Color.TRANSPARENT))!!
+        val stroke = if (width > 0) colors("stroke_color", ColorStateList.valueOf(Color.TRANSPARENT)) else null
         if (width > 0 && !customStroke) {
             result.setStroke(width.toInt().coerceAtLeast(1), stroke, dash, gap)
         }
+        if (!hasPadding && !customStroke) return result
         val pad = Rect(int(if (rtl) "padding_right" else "padding_left"), int("padding_top"),
             int(if (rtl) "padding_left" else "padding_right"), int("padding_bottom"))
-        val hasPad = values.keys.any { it.startsWith("padding_") }
-        if (hasPad && Build.VERSION.SDK_INT >= 29) result.setPadding(pad.left, pad.top, pad.right, pad.bottom)
-        if (!customStroke && (!hasPad || Build.VERSION.SDK_INT >= 29)) return result
-        return DecoratedShape(result, if (hasPad) pad else null, if (customStroke) width else 0f,
-            radii, int("shape"), stripe, int("stroke_gradient_angle"), stroke, dash, gap,
+        if (hasPadding && Build.VERSION.SDK_INT >= 29) result.setPadding(pad.left, pad.top, pad.right, pad.bottom)
+        if (!customStroke && Build.VERSION.SDK_INT >= 29) return result
+        return DecoratedShape(result, if (hasPadding) pad else null, if (customStroke) width else 0f,
+            radii ?: FloatArray(8), int("shape"), stripe, int("stroke_gradient_angle"),
+            stroke ?: ColorStateList.valueOf(Color.TRANSPARENT), dash, gap,
             int("stroke_position", 30), rtl)
     }
 
@@ -103,20 +106,20 @@ internal class Renderer(
     }
 
     private fun selector(): Drawable {
-        val multi = style.multi(context, "multi_selector")
-        val entries = states.mapNotNull { (name, state) ->
-            val key = when (name) {
-                "hovered" -> "focused_hovered"
-                "unHovered" -> "unFocused_hovered"
-                "activated" -> "focused_activated"
-                "unActivated" -> "unFocused_activated"
-                else -> "${name}_drawable"
-            }
-            val child = stateDrawable(key) ?: if ("${name}_gradient_startColor" in style)
-                shape("${name}_") else null
-            child?.let { intArrayOf(state) to it }
-        }
         val base = style.drawable("selector") as? StateListDrawable
+        // Mixed fills need a common priority order. Plain solid states use ColorStateList.
+        val mixed = style.hasSolidStates && (style.hasSelectors ||
+            ("gradient_startColor" in style && "gradient_endColor" in style))
+        if (!style.hasMulti && !style.hasSelectors && !mixed) return base ?: shape()
+        val multi = if (style.hasMulti) style.multi(context, "multi_selector") else emptyList()
+        val entries = states.mapNotNull { key ->
+            val child = stateDrawable(key.drawable) ?: when {
+                key.gradient in style -> shape("${key.name}_")
+                mixed && multi.isEmpty() -> style.solidFor(key)?.let { shape(fill = it) }
+                else -> null
+            }
+            child?.let { intArrayOf(key.id) to it }
+        }
         if (multi.isEmpty() && entries.isEmpty()) return base ?: shape()
         require(multi.isEmpty() || entries.isEmpty()) { "Use either multi_selector or individual selectors" }
         return (base ?: StateListDrawable()).apply {
@@ -143,7 +146,7 @@ internal class Renderer(
     }
 
     fun build(): Drawable = with(style) {
-        val content = animation() ?: selector()
+        val content = if (hasFrames) animation() ?: selector() else selector()
         val ripple = color("ripple_color")
         val result = if (ripple != null && flag("ripple_enable"))
             RippleDrawable(ColorStateList.valueOf(ripple), content, shape(fill = Color.WHITE))
@@ -160,6 +163,7 @@ private class DecoratedShape(
     private val angle: Int, private val stroke: ColorStateList, dash: Float, gap: Float,
     private val edges: Int, private val rtl: Boolean
 ) : LayerDrawable(arrayOf(child)) {
+    private val clip = RectF()
     private val path = Path()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -179,6 +183,11 @@ private class DecoratedShape(
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
         if (width <= 0) return
+        clip.set(bounds)
+        if (edges and (if (rtl) 8 else 2) == 0) clip.left += width
+        if (edges and 4 == 0) clip.top += width
+        if (edges and (if (rtl) 2 else 8) == 0) clip.right -= width
+        if (edges and 16 == 0) clip.bottom -= width
         val r = RectF(bounds)
         val half = width / 2
         r.inset(half, half)
@@ -199,12 +208,11 @@ private class DecoratedShape(
         if (width <= 0) return
         paint.color = if (gradient == null) stroke.getColorForState(state, stroke.defaultColor) else Color.WHITE
         paint.alpha = paint.alpha * alpha / 255
+        if (edges and 30 == 30) {
+            canvas.drawPath(path, paint)
+            return
+        }
         val save = canvas.save()
-        val clip = RectF(bounds)
-        if (edges and (if (rtl) 8 else 2) == 0) clip.left += width
-        if (edges and 4 == 0) clip.top += width
-        if (edges and (if (rtl) 2 else 8) == 0) clip.right -= width
-        if (edges and 16 == 0) clip.bottom -= width
         canvas.clipRect(clip)
         canvas.drawPath(path, paint)
         canvas.restoreToCount(save)

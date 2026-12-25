@@ -7,6 +7,7 @@ import android.graphics.LinearGradient
 import android.graphics.Shader
 import android.graphics.drawable.AnimationDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.RippleDrawable
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
@@ -79,32 +80,24 @@ class BackgroundFactory @JvmOverloads constructor(private val host: AppCompatAct
         fun setViewBackground(context: Context, attrs: AttributeSet?, view: View, defStyleAttr: Int = 0): View {
             val style = Style.read(context, attrs, defStyleAttr)
             if (style.values.isEmpty()) return view
-            val rtl = BackgroundLibrary.isRtlSupportEnabled() &&
+            val mirror = BackgroundLibrary.isRtlSupportEnabled()
+            val rtl = mirror &&
                 (view.layoutDirection == View.LAYOUT_DIRECTION_RTL ||
                     (!view.isLayoutDirectionResolved && context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL))
             val renderer = Renderer(style, rtl, context)
             if (view is CompoundButton) renderer.button()?.let { view.buttonDrawable = it }
             if (style.values.keys.any { !it.contains("text") && !it.endsWith("button_drawable") &&
                     it != "function" && it != "position" }) {
-                val drawable = renderer.build()
-                val position = style.int("position")
-                applyDrawable(view, drawable, if (rtl && position in listOf(1, 4)) 5 - position else position)
-                if (drawable is AnimationDrawable && style.flag("anim_auto_start")) view.post { drawable.start() }
+                installStyle(context, view, style, renderer.build(), mirror, rtl)
             }
             if (view is TextView) {
-                if (style.values.keys.any { it.endsWith("_textColor") || it.startsWith("multi_text_selector") })
+                val hasColors = style.values.keys.any { it.endsWith("_textColor") || it.startsWith("multi_text_selector") }
+                if (hasColors)
                     view.setTextColor(style.textColors(context, view.textColors))
                 val start = style.color("text_gradient_startColor")
                 val end = style.color("text_gradient_endColor")
-                if (start != null && end != null) {
-                    view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                        val horizontal = style.int("text_gradient_orientation") == 1
-                        val w = if (horizontal) (view.width - view.compoundPaddingLeft - view.compoundPaddingRight).coerceAtLeast(1).toFloat() else 0f
-                        val h = if (horizontal) 0f else view.lineHeight.toFloat()
-                        view.paint.shader = LinearGradient(0f, 0f, w, h, start, end, Shader.TileMode.CLAMP)
-                        view.invalidate()
-                    }
-                } else (start ?: end)?.let { view.setTextColor(it) }
+                if (hasColors || start != null || end != null)
+                    view.updateGradient(start, end, style.int("text_gradient_orientation") == 1)
             }
             val method = style.values["function"] as? String
             if (!method.isNullOrBlank() && !view.isInEditMode) view.setOnClickListener {
@@ -125,6 +118,56 @@ class BackgroundFactory @JvmOverloads constructor(private val host: AppCompatAct
             return view
         }
 
+        private fun installStyle(
+            context: Context, view: View, style: Style, initial: Drawable, mirror: Boolean, rtl: Boolean
+        ) {
+            val position = style.int("position")
+            val relative = mirror && view is TextView && (position == 1 || position == 4)
+            val directional = mirror && ("padding_left" in style || "padding_right" in style ||
+                "stroke_position" in style || style.values.keys.any {
+                    it.startsWith("corners_") && (it.endsWith("leftRadius", true) || it.endsWith("rightRadius", true))
+                })
+            fun install(drawable: Drawable) {
+                if (relative) {
+                    val slots = view.compoundDrawablesRelative
+                    val target = if (position == 1) 0 else 2
+                    val opposite = 2 - target
+                    // Relative setters replace absolute icons too. Preserve the untouched side.
+                    if (slots[opposite] == null) {
+                        slots[opposite] = view.compoundDrawables[if (rtl) target else opposite]
+                    }
+                    slots[target] = drawable
+                    view.setCompoundDrawablesRelativeWithIntrinsicBounds(slots[0], slots[1], slots[2], slots[3])
+                } else applyDrawable(view, drawable, position)
+                if (style.flag("anim_auto_start")) {
+                    val content = if (drawable is RippleDrawable) drawable.getDrawable(0) else drawable
+                    if (content is AnimationDrawable) view.post {
+                        if (drawable.callback === view) content.start()
+                    }
+                }
+            }
+            install(initial)
+            val key = R.id.bl_internal_direction_listener
+            (view.getTag(key) as? View.OnLayoutChangeListener)?.let {
+                view.removeOnLayoutChangeListener(it)
+                view.setTag(key, null)
+            }
+            if (directional) {
+                var lastRtl = rtl
+                var installed = initial
+                val listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    val nowRtl = view.layoutDirection == View.LAYOUT_DIRECTION_RTL
+                    if (nowRtl != lastRtl && installed.callback === view) {
+                        lastRtl = nowRtl
+                        installed = Renderer(style, nowRtl, context).build()
+                        install(installed)
+                    }
+                }
+                view.setTag(key, listener)
+                view.addOnLayoutChangeListener(listener)
+            }
+        }
+
         internal fun applyDrawable(view: View, drawable: Drawable, position: Int) {
             val slot = when (position) { 1 -> 0; 2 -> 1; 4 -> 2; 8 -> 3; else -> -1 }
             if (view is TextView && slot >= 0) {
@@ -135,6 +178,54 @@ class BackgroundFactory @JvmOverloads constructor(private val host: AppCompatAct
                 view.backgroundTintList = null
                 view.background = drawable
             }
+        }
+    }
+}
+
+private fun TextView.updateGradient(start: Int?, end: Int?, horizontal: Boolean) {
+    val key = R.id.bl_internal_text_gradient
+    val previous = getTag(key) as? TextGradient
+    if (previous != null) {
+        if (previous.start == start && previous.end == end && previous.horizontal == horizontal) {
+            previous.update(this)
+            return
+        }
+        removeOnLayoutChangeListener(previous)
+        setTag(key, null)
+        if (previous.shader != null && paint.shader === previous.shader) {
+            paint.shader = null
+            invalidate()
+        }
+    }
+    if (start == null || end == null) {
+        (start ?: end)?.let { setTextColor(it) }
+        return
+    }
+    val gradient = TextGradient(start, end, horizontal)
+    setTag(key, gradient)
+    addOnLayoutChangeListener(gradient)
+    if (isLaidOut) gradient.update(this)
+}
+
+private class TextGradient(val start: Int, val end: Int, val horizontal: Boolean) : View.OnLayoutChangeListener {
+    var shader: LinearGradient? = null
+        private set
+    private var length = 0
+
+    override fun onLayoutChange(v: View, left: Int, top: Int, right: Int, bottom: Int,
+                                oldLeft: Int, oldTop: Int, oldRight: Int, oldBottom: Int) = update(v as TextView)
+
+    fun update(view: TextView) {
+        val size = if (horizontal) view.width - view.compoundPaddingLeft - view.compoundPaddingRight else view.lineHeight
+        if (size <= 0) return
+        if (size != length) {
+            length = size
+            shader = LinearGradient(0f, 0f, if (horizontal) size.toFloat() else 0f,
+                if (horizontal) 0f else size.toFloat(), start, end, Shader.TileMode.CLAMP)
+        }
+        if (view.paint.shader !== shader) {
+            view.paint.shader = shader
+            view.invalidate()
         }
     }
 }

@@ -1,0 +1,24 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content" android:layout_height="wrap_content">
+    <com.noober.background.view.BLView
+        android:id="@+id/mixedFill"
+        android:layout_width="40dp" android:layout_height="40dp"
+        app:bl_gradient_startColor="#FF0000" app:bl_gradient_endColor="#0000FF"
+        app:bl_pressed_solid_color="#00000000" app:bl_unEnabled_solid_color="#FFFFFF" />
+    <com.noober.background.view.BLView
+        android:id="@+id/sharedResource"
+        android:layout_width="40dp" android:layout_height="40dp"
+        app:bl_solid_color="#FFFFFF"
+        app:bl_multi_selector1="state_pressed,color/mixed_test_color"
+        app:bl_multi_selector2="state_selected,color/mixed_test_color" />
+    <com.noober.background.view.BLView
+        android:id="@+id/disabledStroke"
+        android:layout_width="40dp" android:layout_height="40dp"
+        app:bl_stroke_width="4dp" app:bl_unEnabled_stroke_color="#FF0000" />
+    <com.noober.background.view.BLTextView
+        android:id="@+id/relativeIcon"
+        android:layout_width="80dp" android:layout_height="40dp"
+        app:bl_size_width="8dp" app:bl_size_height="8dp"
+        app:bl_position="left" app:bl_solid_color="@color/mixed_test_color" />
+</LinearLayout>

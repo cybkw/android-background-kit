@@ -1,0 +1,4 @@
+<resources>
+    <item name="bl_internal_text_gradient" type="id" />
+    <item name="bl_internal_direction_listener" type="id" />
+</resources>

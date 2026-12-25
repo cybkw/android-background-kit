@@ -1,0 +1,7 @@
+<com.noober.background.view.BLView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="48dp" android:layout_height="48dp"
+    app:bl_ripple_enable="true" app:bl_ripple_color="#33000000"
+    app:bl_anim_auto_start="true"
+    app:bl_frame_drawable_item0="@android:color/black"
+    app:bl_frame_drawable_item1="@android:color/white" />

@@ -19,7 +19,38 @@ internal class Style {
     }
     fun drawable(key: String) = values[key] as? Drawable
     operator fun contains(key: String) = key in values
-    operator fun set(key: String, value: Any) { values[key] = value }
+    var hasFrames = false
+        private set
+    var hasMulti = false
+        private set
+    var hasSelectors = false
+        private set
+    var hasSolidStates = false
+        private set
+    var hasStrokeStates = false
+        private set
+    var hasSpecificCorners = false
+        private set
+    var hasPadding = false
+        private set
+
+    // XML and Builder both enter here. Only gradient_centerColor can be removed.
+    operator fun set(key: String, value: Any) {
+        values[key] = value
+        when {
+            key == "solid_color" || key == "stroke_color" || key == "corners_radius" -> return
+            key.startsWith("corners_") -> hasSpecificCorners = true
+            key.startsWith("padding_") -> hasPadding = true
+            key.startsWith("frame_drawable_item") -> hasFrames = true
+            key.startsWith("multi_selector") -> hasMulti = true
+            key.endsWith("_solid_color") || key == "pressed_color" || key == "unpressed_color" -> hasSolidStates = true
+            key.endsWith("_stroke_color") -> hasStrokeStates = true
+            key.endsWith("_drawable") && !key.endsWith("_button_drawable") ||
+                key.endsWith("_hovered") || key.endsWith("_activated") ||
+                key.endsWith("_gradient_startColor") && key != "stroke_gradient_startColor" &&
+                    key != "text_gradient_startColor" -> hasSelectors = true
+        }
+    }
 
     companion object {
         // 仅获取一次 TypedArray，支持 style 和主题引用。离开方法前释放，避免持有 Activity。

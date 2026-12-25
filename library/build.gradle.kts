@@ -40,7 +40,7 @@ publishing {
         register<MavenPublication>("release") {
             groupId = "com.github.cybkw"
             artifactId = "android-background-kit"
-            version = providers.gradleProperty("kitVersion").getOrElse("v0.1.0")
+            version = providers.gradleProperty("kitVersion").getOrElse("v0.2.0")
             pom {
                 name.set("Android Background Kit")
                 description.set("AndroidX library for XML drawables, gradients, rounded corners, strokes, and state selectors.")

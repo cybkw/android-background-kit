@@ -15,19 +15,40 @@ internal val dimensions = listOf(
     State("active", attr.state_active), State("expanded", attr.state_expanded),
     State("checkable", attr.state_checkable)
 )
-internal val states = listOf("unEnabled" to -attr.state_enabled) +
+internal class StateKeys(val name: String, val id: Int) {
+    val solid = "${name}_solid_color"
+    val stroke = "${name}_stroke_color"
+    val text = "${name}_textColor"
+    val gradient = "${name}_gradient_startColor"
+    val drawable = when (name) {
+        "hovered" -> "focused_hovered"
+        "unHovered" -> "unFocused_hovered"
+        "activated" -> "focused_activated"
+        "unActivated" -> "unFocused_activated"
+        else -> "${name}_drawable"
+    }
+}
+
+internal val states = (listOf("unEnabled" to -attr.state_enabled) +
     dimensions.map { it.key to it.id } + dimensions.map { it.negative to -it.id } +
-    listOf("enabled" to attr.state_enabled)
+    listOf("enabled" to attr.state_enabled)).map { StateKeys(it.first, it.second) }
+
+internal fun Style.solidFor(key: StateKeys): Int? = color(key.solid) ?: when (key.name) {
+    "pressed" -> color("pressed_color")
+    "unPressed" -> color("unpressed_color")
+    else -> null
+}
 
 internal fun Style.colors(suffix: String, fallback: ColorStateList? = null): ColorStateList? {
     val normal = values[suffix] as? ColorStateList ?: color(suffix)?.let(ColorStateList::valueOf) ?: fallback
-    val matches = states.mapNotNull { (key, state) ->
-        val value = color("${key}_$suffix") ?: if (suffix == "solid_color") when (key) {
-            "pressed" -> color("pressed_color")
-            "unPressed" -> color("unpressed_color")
-            else -> null
-        } else null
-        value?.let { intArrayOf(state) to it }
+    if (suffix == "solid_color" && !hasSolidStates || suffix == "stroke_color" && !hasStrokeStates) return normal
+    val matches = states.mapNotNull { key ->
+        val value = when (suffix) {
+            "solid_color" -> solidFor(key)
+            "stroke_color" -> color(key.stroke)
+            else -> color(key.text)
+        }
+        value?.let { intArrayOf(key.id) to it }
     }
     if (matches.isEmpty()) return normal
     val default = normal?.defaultColor ?: matches.lastOrNull { it.first[0] < 0 }?.second ?: 0
